@@ -99,12 +99,29 @@ input[type=file]{padding:6px}
 #fvBody{flex:1;overflow:auto;background:var(--bg);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 #fvPages canvas{width:100%;display:block;background:#fff;margin:0 0 8px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 #fvBody pre{white-space:pre-wrap;unicode-bidi:plaintext;margin:0;font:inherit}
+
+#chatBtn{position:relative;font-size:1.2rem;padding:4px 12px}
+#chatDlg{width:min(540px,95vw);height:82dvh;max-height:82dvh;padding:0;overflow:hidden}
+#chatDlg[open]{display:flex;flex-direction:column}
+.ch-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.ch-head b{flex:1;font-size:1.05rem}
+.ch-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.ch-msg{max-width:82%;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);align-self:flex-start;position:relative;word-wrap:break-word}
+.ch-msg.me{align-self:flex-end;background:var(--soft);border-color:var(--brand)}
+.ch-msg.adm{border-inline-start:4px solid #F59E0B}
+.ch-meta{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-bottom:2px}
+.ch-meta b{color:var(--ink)}
+.ch-adm-tag{background:#F59E0B;color:#fff;font-size:.68rem;padding:0 6px;border-radius:99px;font-weight:600}
+.ch-txt{white-space:pre-wrap;line-height:1.6;font-size:.95rem}
+.ch-del{background:none;border:0;color:var(--bad);font-size:.75rem;padding:0 4px;margin-inline-start:auto;cursor:pointer}
+.ch-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.ch-form input{flex:1;margin:0}
 </style>
 </head>
 <body>
 <main>
 <section id="home">
-  <div class="top" style="margin-bottom:0"><h1 style="flex:1"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;vertical-align:middle;margin-inline-end:10px">نظام الدراسة</h1><button id="bellBtn" aria-label="الإشعارات">🔔<span id="bellN" class="badge" hidden></span></button></div>
+  <div class="top" style="margin-bottom:0"><h1 style="flex:1"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px;vertical-align:middle;margin-inline-end:10px">نظام الدراسة</h1><button id="chatBtn" aria-label="المناقشة الجماعية">💬<span id="chatN" class="badge" hidden></span></button><button id="bellBtn" aria-label="الإشعارات">🔔<span id="bellN" class="badge" hidden></span></button></div>
   <p class="sub">المرحلة الثالثة – أضف معلوماتك لكل مادة وتابع تقدمك</p>
     <input id="q" type="search" placeholder="ابحث في كل معلوماتك">
   <div id="total" style="margin-top:12px"></div>
@@ -199,6 +216,20 @@ input[type=file]{padding:6px}
 <dialog id="fv"><div class="fvh"><b id="fvName"></b><span id="fvZoom"><button type="button" id="zOut" aria-label="تصغير">&minus;</button><button type="button" id="zIn" aria-label="تكبير">+</button></span><button type="button" id="fvAlt">طريقة عرض أخرى</button><button type="button" id="fvSave">مشاركة / حفظ</button><button type="button" class="primary" id="fvClose">إغلاق</button></div><div id="fvBody"></div></dialog>
 
 <dialog id="lb"><div id="lbBox"></div><div class="row"><button class="primary" id="lbSave" type="button">حفظ الصورة</button><button id="lbClose" type="button">إغلاق</button></div></dialog>
+
+
+<dialog id="chatDlg">
+  <div class="ch-head">
+    <b>💬 المناقشة الجماعية للطلبة</b>
+    <span id="chMeTag" class="tag" style="margin:0"></span>
+    <button type="button" id="chClose" style="padding:4px 12px">إغلاق</button>
+  </div>
+  <div id="chList" class="ch-list"><div class="empty">جارٍ تحميل الرسائل…</div></div>
+  <form id="chForm" class="ch-form">
+    <input id="chIn" type="text" maxlength="500" placeholder="اكتب رسالتك للجميع..." autocomplete="off" required>
+    <button type="submit" class="primary" id="chSend">إرسال</button>
+  </form>
+</dialog>
 
 <script>
 (function(){
@@ -488,7 +519,7 @@ async function refresh(){
       var added=firstRun?[]:ni.filter(function(x){return !old0[x.id]&&!seen[x.id]});
       if(JSON.stringify(ni)!==JSON.stringify(items)){items=ni;cacheItems();render()}else updBell();
       if(added.length)showToast(added);
-      gcVids();autoDl();loadNotice()}}catch(e){}}
+      gcVids();autoDl();loadNotice();loadChat(false)}}catch(e){}}
 var localVids={},dlBusy={},dlRun=false,autoOn=true;
 try{localVids=JSON.parse(localStorage.getItem("vid-local")||"{}")||{};autoOn=localStorage.getItem("auto-dl")!=="0"}catch(e){}
 function saveLV(){try{localStorage.setItem("vid-local",JSON.stringify(localVids))}catch(e){}}
@@ -564,7 +595,7 @@ async function initCloud(){
   welcome();syncUser();if(admin)updUsersBtn();
   await refresh();
   document.addEventListener("visibilitychange",function(){if(!document.hidden)refresh()});
-  setInterval(function(){if(!document.hidden)refresh()},90000)}
+  setInterval(function(){if(!document.hidden)refresh()},90000);setInterval(function(){if(!document.hidden)loadChat(false)},5000)}
 $("refBtn").onclick=function(){refresh()};
 function b64u(s){var p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 async function pushState(){
@@ -768,6 +799,120 @@ setTimeout(function(){if(navigator.onLine){fetch(PDFSRC[0].b+PDFSRC[0].l).catch(
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 render();
 idb().then(function(d){db=d;hydrate();hydrateVids()});
+
+var chatMsgs=[],chatLastSeen=0,chatPollT=null;
+try{chatLastSeen=+localStorage.getItem("chat-last-seen")||0}catch(e){}
+function chatSenderName(){
+  if(admin)return "المطوّر";
+  return (uName||"").trim();
+}
+function chatSenderId(){
+  return admin?"admin":devId();
+}
+function updChatBadge(){
+  var b=$("chatN");if(!b)return;
+  if($("chatDlg").open){b.hidden=true;return}
+  var myId=chatSenderId();
+  var un=chatMsgs.filter(function(m){
+    var ts=new Date(m.created_at).getTime();
+    return ts>chatLastSeen && m.user_id!==myId;
+  }).length;
+  b.hidden=!un;
+  b.textContent=un>99?"99+":String(un);
+}
+function renderChat(){
+  var box=$("chList"),myId=chatSenderId();
+  $("chMeTag").textContent=chatSenderName()||"زائر";
+  if(!chatMsgs.length){
+    box.innerHTML='<div class="empty">لا توجد رسائل بعد. ابدأ النقاش مع زملائك!</div>';
+    return;
+  }
+  var atBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<80;
+  box.innerHTML=chatMsgs.map(function(m){
+    var isMe=(m.user_id&&m.user_id===myId)||(admin&&m.is_admin);
+    return '<div class="ch-msg'+(isMe?' me':'')+(m.is_admin?' adm':'')+'" data-cid="'+esc(m.id)+'">'+
+      '<div class="ch-meta"><b>'+esc(m.sender_name)+'</b>'+
+      (m.is_admin?'<span class="ch-adm-tag">مطوّر</span>':'')+
+      '<span>'+fmtT(m.created_at)+'</span>'+
+      (admin?'<button type="button" class="ch-del" data-cdel="'+esc(m.id)+'" title="حذف الرسالة">حذف</button>':'')+
+      '</div>'+
+      '<div class="ch-txt">'+esc(m.message)+'</div>'+
+    '</div>';
+  }).join("");
+  if(atBottom||!box._init){box.scrollTop=box.scrollHeight;box._init=true}
+}
+async function loadChat(markRead){
+  if(!CFG)return;
+  try{
+    var r=await fetch(CFG.url+"/rest/v1/chat_messages?select=*&order=created_at.asc&limit=150",{headers:{apikey:CFG.key}});
+    if(r.ok){
+      var rows=await r.json();
+      if(JSON.stringify(rows)!==JSON.stringify(chatMsgs)){
+        chatMsgs=rows;
+        if($("chatDlg").open)renderChat();
+      }
+      if(markRead||$("chatDlg").open){
+        chatLastSeen=Date.now();
+        try{localStorage.setItem("chat-last-seen",String(chatLastSeen))}catch(e){}
+      }
+      updChatBadge();
+    }
+  }catch(e){}
+}
+$("chatBtn").onclick=async function(){
+  if(!CFG){alert("السحابة غير مُعدّة بعد.");return}
+  if(!admin&&!uName){
+    welcome(true);
+    return;
+  }
+  $("chList")._init=false;
+  $("chatDlg").showModal();
+  renderChat();
+  await loadChat(true);
+  $("chIn").focus();
+};
+$("chClose").onclick=function(){
+  $("chatDlg").close();
+  updChatBadge();
+};
+$("chForm").onsubmit=async function(e){
+  e.preventDefault();
+  if(!CFG)return;
+  if(!admin&&!uName){$("chatDlg").close();welcome(true);return}
+  var inp=$("chIn"),txt=inp.value.trim();
+  if(!txt)return;
+  var btn=$("chSend");btn.disabled=true;
+  try{
+    var row={
+      user_id:chatSenderId(),
+      sender_name:chatSenderName(),
+      message:txt.slice(0,500),
+      is_admin:!!admin
+    };
+    var h={apikey:CFG.key,"Content-Type":"application/json",Prefer:"return=representation"};
+    if(admin&&sess)h.Authorization="Bearer "+sess.access;
+    var r=await fetch(CFG.url+"/rest/v1/chat_messages",{method:"POST",headers:h,body:JSON.stringify(row)});
+    if(!r.ok){var errTx="";try{errTx=await r.text()}catch(ex){}throw new Error(errTx||r.status)}
+    inp.value="";
+    $("chList")._init=false;
+    await loadChat(true);
+  }catch(err){
+    alert("تعذّر إرسال الرسالة. تأكد من إنشاء جدول chat_messages في Supabase.\n"+(err&&err.message||err));
+  }
+  btn.disabled=false;
+  inp.focus();
+};
+$("chList").onclick=async function(e){
+  var delId=e.target.getAttribute("data-cdel");
+  if(!delId||!admin)return;
+  if(!confirm("حذف هذه الرسالة من المناقشة؟"))return;
+  try{
+    await api("/rest/v1/chat_messages?id=eq."+encodeURIComponent(delId),{method:"DELETE"});
+    chatMsgs=chatMsgs.filter(function(m){return m.id!==delId});
+    renderChat();
+  }catch(err){alert("تعذّر الحذف: "+(err&&err.message||err))}
+};
+
 initCloud();
 })();
 </script>
