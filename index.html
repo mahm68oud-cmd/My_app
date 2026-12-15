@@ -64,10 +64,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .qopt.right{border:2px solid var(--ok);background:var(--soft)}
 .qopt.wrong{border:2px solid var(--bad)}
 .qopt:disabled{opacity:1}
-.notice{display:flex;gap:10px;align-items:flex-start;background:#fff4dc;border:1px solid #f1d28a;border-inline-start:5px solid #F59E0B;border-radius:10px;padding:10px 12px;margin:12px 0;color:#5a3b00}
-.notice .nText{white-space:pre-wrap;flex:1;line-height:1.8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .notice{background:#3a2e12;border-color:#6b5420;color:#f5deb0}}
-:root[data-theme="dark"] .notice{background:#3a2e12;border-color:#6b5420;color:#f5deb0}
+.notice-box{background:#fff4dc;border:1px solid #f1d28a;border-inline-start:5px solid #F59E0B;border-radius:10px;padding:10px 12px;margin:12px 0;color:#5a3b00}
+.notice-main{display:flex;gap:10px;align-items:flex-start}
+.notice-box .nText{white-space:pre-wrap;flex:1;line-height:1.8;font-weight:600}
+.notice-more-btn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:inherit;font-size:.82rem;padding:4px 10px;border-radius:8px;margin-top:8px;width:100%;text-align:center;font-weight:600}
+.notice-old-list{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(180,120,10,.35);display:flex;flex-direction:column;gap:8px}
+.notice-old-item{font-size:.92rem;line-height:1.7;white-space:pre-wrap;padding-bottom:6px;border-bottom:1px solid rgba(180,120,10,.15)}
+.notice-old-item:last-child{border-bottom:0;padding-bottom:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .notice-box{background:#3a2e12;border-color:#6b5420;color:#f5deb0}}
+:root[data-theme="dark"] .notice-box{background:#3a2e12;border-color:#6b5420;color:#f5deb0}
 .item.sum{background:var(--soft);border-color:var(--brand)}
 .item h3{margin:0 0 4px;font-size:1.05rem}
 .tag{display:inline-block;font-size:.78rem;background:var(--soft);color:var(--brand);border-radius:99px;padding:0 10px;margin-inline-end:6px}
@@ -649,11 +654,25 @@ function parseNotices(raw){
   return[{id:"legacy",text:String(raw).trim(),t:""}]
 }
 try{noticesList=parseNotices(localStorage.getItem("notice-cache")||"");noticeInit=localStorage.getItem("notice-init")==="1"}catch(e){}
+var noticesExpanded=false;
 function renderNotice(){
   var box=$("noticesBox");
-  box.innerHTML=noticesList.map(function(n){
-    return '<div class="notice"><span class="nIcon">📢</span><div class="nText">'+esc(n.text)+'</div></div>'
-  }).join("")
+  if(!noticesList.length){box.innerHTML="";return}
+  var latest=noticesList[0];
+  var rest=noticesList.slice(1);
+  var h='<div class="notice-box"><div class="notice-main"><span class="nIcon">📢</span><div class="nText">'+esc(latest.text)+'</div></div>';
+  if(rest.length){
+    h+='<button type="button" class="notice-more-btn" id="toggleNoticesBtn">'+(noticesExpanded?'▲ إخفاء التبليغات السابقة':'▼ عرض التبليغات السابقة ('+rest.length+')')+'</button>';
+    if(noticesExpanded){
+      h+='<div class="notice-old-list">'+rest.map(function(n){
+        return '<div class="notice-old-item">• '+esc(n.text)+'</div>';
+      }).join("")+'</div>';
+    }
+  }
+  h+='</div>';
+  box.innerHTML=h;
+  var tb=$("toggleNoticesBtn");
+  if(tb)tb.onclick=function(){noticesExpanded=!noticesExpanded;renderNotice()};
 }
 function renderNdAdmin(){
   var list=$("ndList");
